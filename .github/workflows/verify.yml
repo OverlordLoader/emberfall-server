@@ -1,0 +1,38 @@
+name: Server regression verification
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: emberfall_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      EMBERFALL_TEST_DATABASE_URL: postgres://postgres@localhost:5432/emberfall_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+      - name: Formatting, static checks and real PostgreSQL regression tests
+        run: |
+          test -z "$(gofmt -l internal/store/cancel_build_test.go internal/store/actions.go internal/api/handlers_cities.go)"
+          go vet ./...
+          go test -race -count=1 -v ./...
+          go build ./...

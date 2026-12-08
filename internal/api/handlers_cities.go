@@ -106,7 +106,7 @@ func (s *Server) handleBuild(w http.ResponseWriter, r *http.Request) {
 // POST /v1/build-queue/{id}/cancel -> {}
 func (s *Server) handleCancelBuild(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	if err := s.store.CancelBuild(r.Context(), id, time.Now()); err != nil {
+	if err := s.store.CancelBuild(r.Context(), id, playerIDFrom(r), time.Now()); err != nil {
 		writeError(w, http.StatusBadRequest, "cancel_failed", err.Error())
 		return
 	}
