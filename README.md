@@ -277,3 +277,16 @@ additive work:
 ├── Dockerfile  docker-compose.yml  Caddyfile  .env.example
 └── scripts/backup.sh   # nightly pg_dump -> /var/backups/emberfall
 ```
+
+## Cancellation authorization regression
+
+The cancel handler passes the authenticated player to the store. Its transaction
+selects only that player's queued build and locks the queue before refunding, so
+another player cannot cancel it and simultaneous repeat calls cannot refund twice.
+The existing 50% refund and public response shape are preserved.
+
+Run `go test -race ./...`, `go vet ./...` and `go build ./...`.
+Set `EMBERFALL_TEST_DATABASE_URL` to a disposable PostgreSQL database to execute
+the real database regression. It creates and drops only its own unique schema.
+CI provisions an ephemeral PostgreSQL service and always runs that regression.
+This change is not evidence that a production server has been deployed or tested.

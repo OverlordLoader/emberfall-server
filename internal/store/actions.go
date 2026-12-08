@@ -99,15 +99,17 @@ func (s *Store) StartBuild(ctx context.Context, cityID, buildingType string, slo
 }
 
 // CancelBuild cancels a queued build and refunds 50% (generous, no punishment).
-func (s *Store) CancelBuild(ctx context.Context, queueID string, now time.Time) error {
+func (s *Store) CancelBuild(ctx context.Context, queueID, playerID string, now time.Time) error {
 	return s.TxFunc(ctx, func(ctx context.Context, tx Querier) error {
 		var cityID, buildingType string
 		var targetLevel int
 		var worldID int
 		var buildingID *string
 		if err := tx.QueryRow(ctx, `
-			SELECT city_id, building_id, building_type, target_level, world_id
-			FROM build_queue WHERE id=$1 AND state='queued'`, queueID).
+			SELECT q.city_id, q.building_id, q.building_type, q.target_level, q.world_id
+			FROM build_queue q JOIN cities c ON c.id=q.city_id
+			WHERE q.id=$1 AND q.state='queued' AND c.player_id=$2
+			FOR UPDATE OF q`, queueID, playerID).
 			Scan(&cityID, &buildingID, &buildingType, &targetLevel, &worldID); err != nil {
 			return fmt.Errorf("build not found or not cancellable")
 		}
